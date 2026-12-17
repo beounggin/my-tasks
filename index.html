@@ -21,7 +21,7 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 .sync-status.ok{color:#4CAF50}
 .sync-status.err{color:#e24b4a}
 .tabs{display:flex;gap:4px;border-bottom:1px solid #e0e0e0;margin-bottom:20px;overflow-x:auto}
-.tab{padding:8px 16px;font-size:14px;color:#666;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit;white-space:nowrap}
+.tab{padding:8px 13px;font-size:14px;color:#666;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit;white-space:nowrap}
 .tab.active{color:#111;border-bottom:2px solid #111;font-weight:500}
 .screen{display:none}.screen.active{display:block}
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
@@ -95,6 +95,38 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 .legend{display:flex;align-items:center;gap:4px;font-size:11px;color:#aaa;margin-top:10px;justify-content:flex-end}
 .legend span{width:10px;height:10px;border-radius:2px;display:inline-block}
 .edit-link{font-size:12px;color:#888;background:none;border:none;cursor:pointer;font-family:inherit;text-decoration:underline;float:right}
+
+/* 기록 */
+.cat-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.chip{flex-shrink:0;height:32px;padding:0 14px;border-radius:16px;border:1px solid #ddd;background:#fff;font-size:13px;color:#444;cursor:pointer;font-family:inherit;white-space:nowrap}
+.chip.active{background:#111;color:#fff;border-color:#111}
+.chip .cnt{opacity:.55;margin-left:4px;font-size:12px}
+.chip.add{border-style:dashed;color:#888}
+.note-tools{display:flex;gap:8px;margin-bottom:14px}
+.note-tools input{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:8px;border:1px solid #ddd;font-size:14px;font-family:inherit;background:#fff}
+.btn.primary{background:#111;color:#fff;border-color:#111}
+.btn.primary:hover{background:#333}
+.note-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.note{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:14px;cursor:pointer}
+.note:active{background:#fafafa}
+.note-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.note-date{font-size:12px;color:#999}
+.note-cat{font-size:11px;padding:2px 8px;border-radius:20px;background:#EEF1FB;color:#3A4BA8;font-weight:500}
+.note-title{font-size:15px;font-weight:600;color:#111;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-prev{font-size:13px;color:#666;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.month-h{font-size:12px;font-weight:600;color:#888;margin:14px 0 6px}
+.editor{position:fixed;inset:0;background:#f5f5f5;z-index:50;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.editor.open{display:flex}
+.ed-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid #e5e5e5;background:#fff}
+.ed-bar .btn{height:34px}
+.ed-body{flex:1;overflow-y:auto;max-width:640px;width:100%;margin:0 auto;padding:14px 16px 40px}
+.ed-meta{display:flex;gap:8px;margin-bottom:12px}
+.ed-meta select,.ed-meta input{height:36px;padding:0 8px;border-radius:8px;border:1px solid #ddd;font-size:13px;font-family:inherit;background:#fff}
+.ed-meta select{flex:1;min-width:0}
+.ed-title{width:100%;border:none;background:none;font-size:20px;font-weight:600;font-family:inherit;padding:6px 0;margin-bottom:6px;outline:none;color:#111}
+.ed-text{width:100%;min-height:55vh;border:none;background:none;font-size:16px;line-height:1.7;font-family:inherit;outline:none;resize:none;color:#222}
+.ed-info{font-size:11px;color:#aaa;margin-top:8px}
+.danger{color:#c0392b}
 </style>
 </head>
 <body>
@@ -104,6 +136,7 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
   <div class="tabs">
     <button class="tab active" data-tab="today" onclick="switchTab('today')">오늘</button>
     <button class="tab" data-tab="habits" onclick="switchTab('habits')">습관</button>
+    <button class="tab" data-tab="notes" onclick="switchTab('notes')">기록</button>
     <button class="tab" data-tab="all" onclick="switchTab('all')">전체</button>
     <button class="tab" data-tab="dashboard" onclick="switchTab('dashboard')">대시보드</button>
   </div>
@@ -147,6 +180,16 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
     </div>
   </div>
 
+  <div id="s-notes" class="screen">
+    <div class="cat-row" id="n-cats"></div>
+    <div class="note-tools">
+      <input type="search" id="n-search" placeholder="검색 (제목·내용)" oninput="renderNotes()">
+      <button class="btn primary" onclick="openNote()">+ 새 기록</button>
+    </div>
+    <div id="n-list"></div>
+    <div style="text-align:right"><button class="edit-link" style="float:none" onclick="manageCats()">카테고리 관리</button></div>
+  </div>
+
   <div id="s-all" class="screen">
     <div class="add-row">
       <input type="text" id="a-title" placeholder="할 일 입력..." onkeydown="if(event.key==='Enter'&&!event.isComposing)addTask('all')">
@@ -174,6 +217,25 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
   </div>
 </div>
 
+<div class="editor" id="editor">
+  <div class="ed-bar">
+    <button class="btn" onclick="closeNote()">← 닫기</button>
+    <div style="display:flex;gap:6px">
+      <button class="btn danger" id="ed-del" onclick="deleteNote()">삭제</button>
+      <button class="btn primary" onclick="saveNote()">저장</button>
+    </div>
+  </div>
+  <div class="ed-body">
+    <div class="ed-meta">
+      <select id="ed-cat"></select>
+      <input type="date" id="ed-date">
+    </div>
+    <input class="ed-title" id="ed-title" placeholder="제목 (예: 책 제목, 오늘의 한 줄)">
+    <textarea class="ed-text" id="ed-text" placeholder="생각한 것을 자유롭게 적어 보세요..."></textarea>
+    <div class="ed-info" id="ed-info"></div>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, collection, onSnapshot, addDoc, setDoc, serverTimestamp, updateDoc, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -191,6 +253,8 @@ const db = getFirestore(app);
 const tasksCol = collection(db, "tasks");
 const habitsCol = collection(db, "habits");
 const logsCol = collection(db, "habitLogs");
+const catsCol = collection(db, "noteCats");
+const notesCol = collection(db, "notes");
 
 const PRI_LBL = ["", "긴급", "높음", "보통", "낮음"];
 const PRI_CLS = ["", "p1", "p2", "p3", "p4"];
@@ -205,6 +269,7 @@ const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); retu
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let tasks = [], habits = [], logs = new Set();
+let cats = [], notes = [], selCat = "all", editingId = null, catsLoaded = false;
 let selDate = today(), editMode = false;
 let errs = 0;
 
@@ -224,6 +289,11 @@ onSnapshot(habitsCol, s => {
   renderHabits();
 }, onErr);
 onSnapshot(logsCol, s => { logs = new Set(s.docs.map(d => d.id)); renderHabits(); }, onErr);
+onSnapshot(catsCol, s => {
+  cats = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  catsLoaded = true; renderNotes();
+}, onErr);
+onSnapshot(notesCol, s => { notes = s.docs.map(d => ({ id: d.id, ...d.data() })); renderNotes(); }, onErr);
 
 // ---------- 할 일 (기존 기능) ----------
 window.addTask = async function (where) {
@@ -398,6 +468,147 @@ function renderHabits() {
   document.getElementById("h-cal").innerHTML = html;
 }
 
+// ---------- 기록 (서술형) ----------
+const catName = id => (cats.find(c => c.id === id) || {}).name || "미분류";
+const DRAFT = "noteDraft";
+
+window.selectCat = function (id) { selCat = id; renderNotes(); };
+window.addCat = async function (preset) {
+  const name = (preset || prompt("새 카테고리 이름 (예: 일기, 독서, 업무 메모)") || "").trim();
+  if (!name) return;
+  if (cats.some(c => c.name === name)) { alert("이미 있는 카테고리입니다."); return; }
+  const r = await addDoc(catsCol, { name, order: Date.now(), createdAt: serverTimestamp() });
+  selCat = r.id; renderNotes();
+};
+window.manageCats = async function () {
+  if (!cats.length) { addCat(); return; }
+  const list = cats.map((c, i) => `${i + 1}. ${c.name} (${notes.filter(n => n.catId === c.id).length}개)`).join("\n");
+  const pick = prompt(`수정할 카테고리 번호를 입력하세요\n\n${list}`);
+  const c = cats[+pick - 1]; if (!c) return;
+  const act = prompt(`'${c.name}'\n\n새 이름을 입력하면 이름이 바뀝니다.\n'삭제'라고 입력하면 카테고리를 지웁니다 (안의 기록은 '미분류'로 남습니다).`, c.name);
+  if (act === null) return;
+  if (act.trim() === "삭제") {
+    if (!confirm(`'${c.name}' 카테고리를 삭제할까요?`)) return;
+    await deleteDoc(doc(db, "noteCats", c.id));
+    if (selCat === c.id) selCat = "all";
+  } else if (act.trim() && act.trim() !== c.name) {
+    await updateDoc(doc(db, "noteCats", c.id), { name: act.trim() });
+  }
+};
+
+function fillCatSelect(cur) {
+  const sel = document.getElementById("ed-cat");
+  const opts = cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`);
+  if (cur && !cats.some(c => c.id === cur)) opts.push(`<option value="${cur}">미분류</option>`);
+  if (!cats.length) opts.push('<option value="">미분류</option>');
+  opts.push('<option value="__new">+ 새 카테고리...</option>');
+  sel.innerHTML = opts.join("");
+  sel.value = cur || (cats[0] && cats[0].id) || "";
+  sel.onchange = async () => {
+    if (sel.value !== "__new") return;
+    const name = (prompt("새 카테고리 이름") || "").trim();
+    if (!name) { sel.value = cats[0] ? cats[0].id : ""; return; }
+    const r = await addDoc(catsCol, { name, order: Date.now(), createdAt: serverTimestamp() });
+    cats.push({ id: r.id, name, order: Date.now() }); fillCatSelect(r.id);
+  };
+}
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT, JSON.stringify({ id: editingId, catId: document.getElementById("ed-cat").value, date: document.getElementById("ed-date").value, title: document.getElementById("ed-title").value, body: document.getElementById("ed-text").value }));
+  } catch (e) {}
+}
+["ed-title", "ed-text"].forEach(id => document.getElementById(id).addEventListener("input", saveDraft));
+
+window.openNote = function (id, draft) {
+  const n = id ? notes.find(x => x.id === id) : null;
+  const d = draft || {};
+  editingId = n ? n.id : (d.id || null);
+  fillCatSelect(d.catId || (n ? n.catId : (selCat !== "all" ? selCat : "")));
+  document.getElementById("ed-date").value = d.date || (n ? n.date : today());
+  document.getElementById("ed-title").value = d.title ?? (n ? n.title || "" : "");
+  document.getElementById("ed-text").value = d.body ?? (n ? n.body || "" : "");
+  document.getElementById("ed-del").style.display = editingId ? "" : "none";
+  const ts = n && n.updatedAt && n.updatedAt.toDate ? n.updatedAt.toDate() : null;
+  document.getElementById("ed-info").textContent = ts ? `마지막 수정 ${ymd(ts)} ${String(ts.getHours()).padStart(2, "0")}:${String(ts.getMinutes()).padStart(2, "0")}` : "";
+  document.getElementById("editor").classList.add("open");
+  document.body.style.overflow = "hidden";
+  if (!n && !draft) setTimeout(() => document.getElementById("ed-title").focus(), 50);
+};
+function dirty() {
+  const n = editingId ? notes.find(x => x.id === editingId) : null;
+  const t = document.getElementById("ed-title").value, b = document.getElementById("ed-text").value;
+  return n ? (t !== (n.title || "") || b !== (n.body || "")) : !!(t.trim() || b.trim());
+}
+function closeEditor() {
+  document.getElementById("editor").classList.remove("open");
+  document.body.style.overflow = "";
+  editingId = null;
+  try { localStorage.removeItem(DRAFT); } catch (e) {}
+}
+window.closeNote = function () {
+  if (dirty() && !confirm("저장하지 않은 내용이 있습니다. 닫을까요?")) return;
+  closeEditor();
+};
+window.saveNote = async function () {
+  const title = document.getElementById("ed-title").value.trim();
+  const body = document.getElementById("ed-text").value;
+  if (!title && !body.trim()) { alert("제목이나 내용을 입력해 주세요."); return; }
+  let catId = document.getElementById("ed-cat").value; if (catId === "__new") catId = "";
+  const data = { catId, date: document.getElementById("ed-date").value || today(), title, body, updatedAt: serverTimestamp() };
+  if (editingId) await updateDoc(doc(db, "notes", editingId), data);
+  else await addDoc(notesCol, { ...data, createdAt: serverTimestamp() });
+  closeEditor();
+};
+window.deleteNote = async function () {
+  if (!editingId || !confirm("이 기록을 삭제할까요? 되돌릴 수 없습니다.")) return;
+  await deleteDoc(doc(db, "notes", editingId));
+  closeEditor();
+};
+
+window.renderNotes = renderNotes;
+function renderNotes() {
+  const row = document.getElementById("n-cats");
+  const chips = [`<button class="chip ${selCat === "all" ? "active" : ""}" onclick="selectCat('all')">전체<span class="cnt">${notes.length}</span></button>`];
+  cats.forEach(c => chips.push(`<button class="chip ${selCat === c.id ? "active" : ""}" onclick="selectCat('${c.id}')">${esc(c.name)}<span class="cnt">${notes.filter(n => n.catId === c.id).length}</span></button>`));
+  const orphan = notes.filter(n => !cats.some(c => c.id === n.catId)).length;
+  if (orphan) chips.push(`<button class="chip ${selCat === "none" ? "active" : ""}" onclick="selectCat('none')">미분류<span class="cnt">${orphan}</span></button>`);
+  chips.push(`<button class="chip add" onclick="addCat()">+ 카테고리</button>`);
+  row.innerHTML = chips.join("");
+
+  const q = document.getElementById("n-search").value.trim().toLowerCase();
+  let list = notes.filter(n => selCat === "all" || (selCat === "none" ? !cats.some(c => c.id === n.catId) : n.catId === selCat));
+  if (q) list = list.filter(n => ((n.title || "") + " " + (n.body || "")).toLowerCase().includes(q));
+  list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || ((b.createdAt?.seconds || 9e9) - (a.createdAt?.seconds || 9e9)));
+
+  const box = document.getElementById("n-list");
+  if (!list.length) {
+    box.innerHTML = q ? '<div class="empty">검색 결과가 없습니다</div>'
+      : (catsLoaded && !cats.length)
+        ? `<div class="empty">먼저 카테고리를 만들어 보세요<br><br><button class="chip" onclick="addCat('일기')">+ 일기</button> <button class="chip" onclick="addCat('독서')">+ 독서</button></div>`
+        : '<div class="empty">아직 기록이 없습니다</div>';
+    return;
+  }
+  let html = "", lastM = "";
+  list.forEach(n => {
+    const m = (n.date || "").slice(0, 7);
+    if (m !== lastM) { lastM = m; const [y, mm] = m.split("-"); html += `<div class="month-h">${y}년 ${+mm}월</div>`; }
+    const dt = n.date ? parse(n.date) : null;
+    html += `<div class="note" onclick="openNote('${n.id}')">
+      <div class="note-top"><span class="note-date">${dt ? `${dt.getMonth() + 1}.${dt.getDate()} (${WD[dt.getDay()]})` : ""}</span>${selCat === "all" ? `<span class="note-cat">${esc(catName(n.catId))}</span>` : ""}</div>
+      ${n.title ? `<div class="note-title">${esc(n.title)}</div>` : ""}
+      <div class="note-prev">${esc((n.body || "").slice(0, 300))}</div></div>`;
+  });
+  box.innerHTML = html;
+}
+
+// 작성 중 앱이 닫혔다면 임시 저장본 복구
+setTimeout(() => {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || "null");
+    if (d && ((d.title || "").trim() || (d.body || "").trim())) { switchTab("notes"); openNote(d.id, d); }
+  } catch (e) {}
+}, 1500);
+
 // 자정이 지나거나 앱으로 돌아왔을 때 날짜 갱신
 let lastDay = today();
 document.addEventListener("visibilitychange", () => {
@@ -411,7 +622,7 @@ document.addEventListener("visibilitychange", () => {
 
 // 마지막으로 보던 탭 열기
 try { const t = localStorage.getItem("lastTab"); if (t && document.getElementById("s-" + t)) switchTab(t); } catch (e) {}
-renderTasks(); renderHabits();
+renderTasks(); renderHabits(); renderNotes();
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
