@@ -127,6 +127,20 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 .ed-text{width:100%;min-height:55vh;border:none;background:none;font-size:16px;line-height:1.7;font-family:inherit;outline:none;resize:none;color:#222}
 .ed-info{font-size:11px;color:#aaa;margin-top:8px}
 .danger{color:#c0392b}
+
+/* 로그인 */
+.login{position:fixed;inset:0;background:#f5f5f5;z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
+.login.open{display:flex}
+.login-box{width:100%;max-width:360px;background:#fff;border:1px solid #ebebeb;border-radius:16px;padding:28px 22px}
+.login-box h2{font-size:20px;font-weight:600;margin-bottom:4px}
+.login-box p{font-size:13px;color:#888;margin-bottom:18px}
+.login-box input{width:100%;height:44px;padding:0 12px;border-radius:8px;border:1px solid #ddd;font-size:16px;font-family:inherit;margin-bottom:10px;background:#fff}
+.login-box .btn{width:100%;height:44px;font-size:15px;margin-top:4px}
+.login-err{font-size:13px;color:#c0392b;min-height:18px;margin:2px 0 6px}
+.login-links{display:flex;justify-content:space-between;margin-top:14px}
+.login-links button{background:none;border:none;font-size:13px;color:#666;text-decoration:underline;cursor:pointer;font-family:inherit}
+.footer{text-align:center;margin-top:28px;font-size:12px;color:#aaa}
+.footer button{background:none;border:none;color:#999;text-decoration:underline;cursor:pointer;font-size:12px;font-family:inherit}
 </style>
 </head>
 <body>
@@ -215,6 +229,22 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
       <div class="day-grid" id="day-chart"></div>
     </div>
   </div>
+  <div class="footer"><span id="who"></span> · <button onclick="logout()">로그아웃</button></div>
+</div>
+
+<div class="login" id="login">
+  <div class="login-box">
+    <h2 id="lg-title">로그인</h2>
+    <p id="lg-desc">본인만 볼 수 있도록 잠겨 있습니다.</p>
+    <input type="email" id="lg-email" placeholder="이메일" autocomplete="username">
+    <input type="password" id="lg-pw" placeholder="비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="login-err" id="lg-err"></div>
+    <button class="btn primary" id="lg-btn" onclick="doLogin()">로그인</button>
+    <div class="login-links">
+      <button id="lg-mode" onclick="toggleSignup()">처음 사용 (계정 만들기)</button>
+      <button onclick="resetPw()">비밀번호 찾기</button>
+    </div>
+  </div>
 </div>
 
 <div class="editor" id="editor">
@@ -238,6 +268,7 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, collection, onSnapshot, addDoc, setDoc, serverTimestamp, updateDoc, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -283,17 +314,72 @@ function setStatus(ok) {
 }
 const onErr = e => { errs++; console.error(e); setStatus(false); };
 
-onSnapshot(tasksCol, s => { tasks = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!errs) setStatus(true); renderTasks(); }, onErr);
-onSnapshot(habitsCol, s => {
-  habits = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
-  renderHabits();
-}, onErr);
-onSnapshot(logsCol, s => { logs = new Set(s.docs.map(d => d.id)); renderHabits(); }, onErr);
-onSnapshot(catsCol, s => {
-  cats = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
-  catsLoaded = true; renderNotes();
-}, onErr);
-onSnapshot(notesCol, s => { notes = s.docs.map(d => ({ id: d.id, ...d.data() })); renderNotes(); }, onErr);
+// ---------- 로그인 ----------
+const auth = getAuth(app);
+let unsubs = [], signup = false;
+function startSync() {
+  errs = 0;
+  unsubs = [
+    onSnapshot(tasksCol, s => { tasks = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!errs) setStatus(true); renderTasks(); }, onErr),
+    onSnapshot(habitsCol, s => {
+      habits = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+      renderHabits();
+    }, onErr),
+    onSnapshot(logsCol, s => { logs = new Set(s.docs.map(d => d.id)); renderHabits(); }, onErr),
+    onSnapshot(catsCol, s => {
+      cats = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+      catsLoaded = true; renderNotes();
+    }, onErr),
+    onSnapshot(notesCol, s => { notes = s.docs.map(d => ({ id: d.id, ...d.data() })); renderNotes(); }, onErr)
+  ];
+}
+function stopSync() {
+  unsubs.forEach(u => u()); unsubs = [];
+  tasks = []; habits = []; logs = new Set(); cats = []; notes = [];
+  renderTasks(); renderHabits(); renderNotes();
+}
+onAuthStateChanged(auth, user => {
+  document.getElementById("login").classList.toggle("open", !user);
+  if (user) { document.getElementById("who").textContent = user.email; if (!unsubs.length) startSync(); }
+  else { stopSync(); document.getElementById("sync-status").textContent = "로그인 필요"; document.getElementById("sync-status").className = "sync-status"; }
+});
+const ERR = {
+  "auth/invalid-credential": "이메일 또는 비밀번호가 맞지 않습니다.",
+  "auth/wrong-password": "비밀번호가 맞지 않습니다.",
+  "auth/user-not-found": "등록되지 않은 이메일입니다.",
+  "auth/invalid-email": "이메일 형식이 올바르지 않습니다.",
+  "auth/email-already-in-use": "이미 등록된 이메일입니다. 로그인해 주세요.",
+  "auth/weak-password": "비밀번호는 6자 이상이어야 합니다.",
+  "auth/too-many-requests": "시도가 너무 많습니다. 잠시 후 다시 해 주세요.",
+  "auth/operation-not-allowed": "로그인 기능이 아직 켜져 있지 않습니다.",
+  "auth/network-request-failed": "인터넷 연결을 확인해 주세요."
+};
+window.doLogin = async function () {
+  const email = document.getElementById("lg-email").value.trim(), pw = document.getElementById("lg-pw").value;
+  const errEl = document.getElementById("lg-err"); errEl.textContent = "";
+  if (!email || !pw) { errEl.textContent = "이메일과 비밀번호를 입력해 주세요."; return; }
+  try {
+    if (signup) await createUserWithEmailAndPassword(auth, email, pw);
+    else await signInWithEmailAndPassword(auth, email, pw);
+    document.getElementById("lg-pw").value = "";
+  } catch (e) { errEl.textContent = ERR[e.code] || ("오류: " + e.code); }
+};
+window.toggleSignup = function () {
+  signup = !signup;
+  document.getElementById("lg-title").textContent = signup ? "계정 만들기" : "로그인";
+  document.getElementById("lg-desc").textContent = signup ? "사용할 이메일과 비밀번호(6자 이상)를 정해 주세요." : "본인만 볼 수 있도록 잠겨 있습니다.";
+  document.getElementById("lg-btn").textContent = signup ? "계정 만들기" : "로그인";
+  document.getElementById("lg-mode").textContent = signup ? "이미 계정이 있어요 (로그인)" : "처음 사용 (계정 만들기)";
+  document.getElementById("lg-pw").autocomplete = signup ? "new-password" : "current-password";
+  document.getElementById("lg-err").textContent = "";
+};
+window.resetPw = async function () {
+  const email = document.getElementById("lg-email").value.trim(), errEl = document.getElementById("lg-err");
+  if (!email) { errEl.textContent = "이메일을 먼저 입력해 주세요."; return; }
+  try { await sendPasswordResetEmail(auth, email); errEl.style.color = "#2e7d32"; errEl.textContent = "재설정 메일을 보냈습니다. 메일함을 확인해 주세요."; setTimeout(() => errEl.style.color = "", 6000); }
+  catch (e) { errEl.textContent = ERR[e.code] || ("오류: " + e.code); }
+};
+window.logout = async function () { if (confirm("로그아웃할까요?")) await signOut(auth); };
 
 // ---------- 할 일 (기존 기능) ----------
 window.addTask = async function (where) {
