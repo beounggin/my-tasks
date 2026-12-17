@@ -2,18 +2,26 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>할 일 관리</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#f5f5f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="할 일">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;padding-bottom:40px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;padding-bottom:40px;padding-top:env(safe-area-inset-top)}
 .container{max-width:640px;margin:0 auto;padding:0 16px}
 h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 .sync-status{font-size:12px;color:#aaa;margin-bottom:14px}
 .sync-status.ok{color:#4CAF50}
 .sync-status.err{color:#e24b4a}
-.tabs{display:flex;gap:4px;border-bottom:1px solid #e0e0e0;margin-bottom:20px}
-.tab{padding:8px 18px;font-size:14px;color:#666;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e0e0e0;margin-bottom:20px;overflow-x:auto}
+.tab{padding:8px 16px;font-size:14px;color:#666;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit;white-space:nowrap}
 .tab.active{color:#111;border-bottom:2px solid #111;font-weight:500}
 .screen{display:none}.screen.active{display:block}
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
@@ -23,8 +31,9 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 .add-row{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
 .add-row input[type=text]{flex:1;min-width:140px;height:38px;padding:0 12px;border-radius:8px;border:1px solid #ddd;font-size:14px;font-family:inherit;background:#fff}
 .add-row select,.add-row input[type=date]{height:38px;padding:0 8px;border-radius:8px;border:1px solid #ddd;font-size:13px;font-family:inherit;background:#fff}
-.btn{height:38px;padding:0 16px;border-radius:8px;border:1px solid #ccc;background:#fff;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn{height:38px;padding:0 16px;border-radius:8px;border:1px solid #ccc;background:#fff;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap;color:#111}
 .btn:hover{background:#f0f0f0}
+.btn:disabled{opacity:.35;cursor:default}
 .section-title{font-size:12px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
 .task-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
 .task{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ebebeb;border-radius:10px;padding:10px 12px}
@@ -57,6 +66,35 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 .day-bar{width:100%;min-height:4px;border-radius:3px 3px 0 0;background:#4361ee;min-width:20px;transition:height .3s}
 .day-lbl{font-size:10px;color:#aaa}
 .day-cnt{font-size:11px;font-weight:500;color:#666}
+
+/* 습관 */
+.date-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.date-nav .btn{width:44px;padding:0}
+.date-mid{text-align:center;flex:1}
+.date-main{font-size:17px;font-weight:600;color:#111}
+.date-sub{font-size:12px;color:#999;margin-top:2px;cursor:pointer}
+.habit-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.habit{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:12px 12px 12px 14px}
+.habit.on{border-color:#cfe8d0;background:#f6fbf6}
+.hcheck{width:40px;height:40px;border-radius:50%;border:2px solid #ccc;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;color:#fff;background:#fff;transition:all .15s;-webkit-tap-highlight-color:transparent;user-select:none}
+.hcheck.on{background:#4CAF50;border-color:#4CAF50}
+.hcheck:active{transform:scale(.92)}
+.hname{font-size:15px;color:#111;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hmeta{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:12px;color:#888;flex-wrap:wrap}
+.streak{color:#E07A1F;font-weight:500}
+.dots{display:flex;gap:3px;margin-top:6px}
+.dot{width:9px;height:9px;border-radius:2px;background:#ececec}
+.dot.on{background:#4CAF50}
+.dot.sel{outline:1.5px solid #111;outline-offset:1px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-h{font-size:10px;color:#aaa;text-align:center;padding-bottom:2px}
+.cal-d{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#555;background:#f2f2f2;cursor:pointer}
+.cal-d.blank{background:none;cursor:default}
+.cal-d.future{color:#ccc;cursor:default}
+.cal-d.sel{outline:2px solid #111;outline-offset:-2px}
+.legend{display:flex;align-items:center;gap:4px;font-size:11px;color:#aaa;margin-top:10px;justify-content:flex-end}
+.legend span{width:10px;height:10px;border-radius:2px;display:inline-block}
+.edit-link{font-size:12px;color:#888;background:none;border:none;cursor:pointer;font-family:inherit;text-decoration:underline;float:right}
 </style>
 </head>
 <body>
@@ -64,15 +102,16 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
   <h1>할 일 관리</h1>
   <div class="sync-status" id="sync-status">연결 중...</div>
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('today')">오늘</button>
-    <button class="tab" onclick="switchTab('all')">전체</button>
-    <button class="tab" onclick="switchTab('dashboard')">대시보드</button>
+    <button class="tab active" data-tab="today" onclick="switchTab('today')">오늘</button>
+    <button class="tab" data-tab="habits" onclick="switchTab('habits')">습관</button>
+    <button class="tab" data-tab="all" onclick="switchTab('all')">전체</button>
+    <button class="tab" data-tab="dashboard" onclick="switchTab('dashboard')">대시보드</button>
   </div>
 
   <div id="s-today" class="screen active">
     <div id="sg-today" class="stat-grid"></div>
     <div class="add-row">
-      <input type="text" id="t-title" placeholder="할 일 입력..." onkeydown="if(event.key==='Enter')addTask('today')">
+      <input type="text" id="t-title" placeholder="할 일 입력..." onkeydown="if(event.key==='Enter'&&!event.isComposing)addTask('today')">
       <select id="t-pri"><option value="1">🔴 긴급</option><option value="2" selected>🟡 높음</option><option value="3">🟢 보통</option><option value="4">⚪ 낮음</option></select>
       <input type="date" id="t-date">
       <button class="btn" onclick="addTask('today')">+ 추가</button>
@@ -83,9 +122,34 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
     <div class="task-list" id="l-upcoming"></div>
   </div>
 
+  <div id="s-habits" class="screen">
+    <div class="date-nav">
+      <button class="btn" id="h-prev" onclick="shiftDay(-1)">◀</button>
+      <div class="date-mid">
+        <div class="date-main" id="h-date-main"></div>
+        <div class="date-sub" id="h-date-sub" onclick="goToday()"></div>
+      </div>
+      <button class="btn" id="h-next" onclick="shiftDay(1)">▶</button>
+    </div>
+    <div class="card" id="h-summary-card">
+      <div class="prog-row"><div class="prog-track"><div class="prog-fill" id="h-prog"></div></div><span class="prog-pct" id="h-pct"></span></div>
+    </div>
+    <div class="section-title">체크리스트 <button class="edit-link" id="h-edit-btn" onclick="toggleEdit()">편집</button></div>
+    <div class="habit-list" id="l-habits"></div>
+    <div class="add-row" id="h-add-row">
+      <input type="text" id="h-name" placeholder="새 습관 (예: 운동 30분)" onkeydown="if(event.key==='Enter'&&!event.isComposing)addHabit()">
+      <button class="btn" onclick="addHabit()">+ 습관 추가</button>
+    </div>
+    <div class="card">
+      <div class="card-title" id="h-cal-title">이번 달</div>
+      <div class="cal" id="h-cal"></div>
+      <div class="legend">적음 <span style="background:#f2f2f2"></span><span style="background:#C8E6C9"></span><span style="background:#81C784"></span><span style="background:#4CAF50"></span><span style="background:#2E7D32"></span> 모두 완료</div>
+    </div>
+  </div>
+
   <div id="s-all" class="screen">
     <div class="add-row">
-      <input type="text" id="a-title" placeholder="할 일 입력..." onkeydown="if(event.key==='Enter')addTask('all')">
+      <input type="text" id="a-title" placeholder="할 일 입력..." onkeydown="if(event.key==='Enter'&&!event.isComposing)addTask('all')">
       <select id="a-pri"><option value="1">🔴 긴급</option><option value="2" selected>🟡 높음</option><option value="3">🟢 보통</option><option value="4">⚪ 낮음</option></select>
       <input type="date" id="a-date">
       <button class="btn" onclick="addTask('all')">+ 추가</button>
@@ -112,7 +176,7 @@ h1{font-size:22px;font-weight:600;padding:20px 0 4px;color:#111}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, addDoc, setDoc, serverTimestamp, updateDoc, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAEh7HjpUvWLpIrNXWwoYIi6fMs0FW-ZBQ",
@@ -122,127 +186,234 @@ const firebaseConfig = {
   messagingSenderId: "43085748561",
   appId: "1:43085748561:web:41cb6dc52cb76930009b70"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const colRef = collection(db, "tasks");
+const tasksCol = collection(db, "tasks");
+const habitsCol = collection(db, "habits");
+const logsCol = collection(db, "habitLogs");
 
-const PLAB=['','긴급','높음','보통','낮음'];
-const PCLS=['','p1','p2','p3','p4'];
-const PCOL=['','#E24B4A','#EF9F27','#639922','#888780'];
+const PRI_LBL = ["", "긴급", "높음", "보통", "낮음"];
+const PRI_CLS = ["", "p1", "p2", "p3", "p4"];
+const PRI_CLR = ["", "#E24B4A", "#EF9F27", "#639922", "#888780"];
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
 
-let tasks = [];
+// 한국 시간 기준 날짜 (기존 toISOString은 UTC라서 오전 9시 전에 하루 전 날짜가 나오던 문제 수정)
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => ymd(new Date());
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const todayStr = () => new Date().toISOString().slice(0,10);
-const td = todayStr();
-document.getElementById('t-date').value = td;
-document.getElementById('a-date').value = td;
+let tasks = [], habits = [], logs = new Set();
+let selDate = today(), editMode = false;
+let errs = 0;
 
-// 실시간 동기화
-onSnapshot(colRef, (snap) => {
-  tasks = snap.docs.map(d => ({id: d.id, ...d.data()}));
-  document.getElementById('sync-status').textContent = '✓ 실시간 동기화 중';
-  document.getElementById('sync-status').className = 'sync-status ok';
-  render();
-}, (err) => {
-  document.getElementById('sync-status').textContent = '⚠ 연결 오류';
-  document.getElementById('sync-status').className = 'sync-status err';
-});
+document.getElementById("t-date").value = today();
+document.getElementById("a-date").value = today();
 
-window.addTask = async function(src) {
-  const ti = document.getElementById(src==='today'?'t-title':'a-title');
-  const pi = document.getElementById(src==='today'?'t-pri':'a-pri');
-  const di = document.getElementById(src==='today'?'t-date':'a-date');
-  if (!ti.value.trim()) return;
-  await addDoc(colRef, {
-    title: ti.value.trim(),
-    priority: +pi.value,
-    date: di.value || todayStr(),
-    done: false,
-    createdAt: serverTimestamp()
-  });
-  ti.value = '';
+function setStatus(ok) {
+  const el = document.getElementById("sync-status");
+  el.textContent = ok ? "✓ 실시간 동기화 중" : "⚠ 연결 오류";
+  el.className = "sync-status " + (ok ? "ok" : "err");
+}
+const onErr = e => { errs++; console.error(e); setStatus(false); };
+
+onSnapshot(tasksCol, s => { tasks = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!errs) setStatus(true); renderTasks(); }, onErr);
+onSnapshot(habitsCol, s => {
+  habits = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  renderHabits();
+}, onErr);
+onSnapshot(logsCol, s => { logs = new Set(s.docs.map(d => d.id)); renderHabits(); }, onErr);
+
+// ---------- 할 일 (기존 기능) ----------
+window.addTask = async function (where) {
+  const t = document.getElementById(where === "today" ? "t-title" : "a-title");
+  const p = document.getElementById(where === "today" ? "t-pri" : "a-pri");
+  const d = document.getElementById(where === "today" ? "t-date" : "a-date");
+  if (!t.value.trim()) return;
+  await addDoc(tasksCol, { title: t.value.trim(), priority: +p.value, date: d.value || today(), done: false, createdAt: serverTimestamp() });
+  t.value = "";
 };
+window.toggle = async function (id) { const t = tasks.find(x => x.id === id); if (t) await updateDoc(doc(db, "tasks", id), { done: !t.done }); };
+window.del = async function (id) { await deleteDoc(doc(db, "tasks", id)); };
 
-window.toggle = async function(id) {
-  const t = tasks.find(x => x.id === id);
-  if (t) await updateDoc(doc(db,'tasks',id), {done: !t.done});
-};
-
-window.del = async function(id) {
-  await deleteDoc(doc(db,'tasks',id));
-};
-
-window.switchTab = function(name) {
-  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['today','all','dashboard'][i]===name));
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('s-'+name).classList.add('active');
+window.switchTab = function (tab) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("s-" + tab).classList.add("active");
+  try { localStorage.setItem("lastTab", tab); } catch (e) {}
+  if (tab === "habits") { selDate = today(); renderHabits(); }
 };
 
 function taskEl(t) {
-  const d = document.createElement('div');
-  d.className = 'task' + (t.done?' done':'');
-  d.innerHTML = `<div class="check ${t.done?'on':''}" onclick="toggle('${t.id}')">${t.done?'✓':''}</div>
-  <div class="info"><div class="ttl">${t.title}</div>
-  <div class="meta"><span class="badge ${PCLS[t.priority]}">${PLAB[t.priority]}</span>${t.date?'<span class="datelabel">'+t.date.replace(/^\d{4}-/,'')+'</span>':''}</div></div>
+  const el = document.createElement("div");
+  el.className = "task" + (t.done ? " done" : "");
+  el.innerHTML = `<div class="check ${t.done ? "on" : ""}" onclick="toggle('${t.id}')">${t.done ? "✓" : ""}</div>
+  <div class="info"><div class="ttl">${esc(t.title)}</div>
+  <div class="meta"><span class="badge ${PRI_CLS[t.priority]}">${PRI_LBL[t.priority]}</span>${t.date ? '<span class="datelabel">' + t.date.replace(/^\d{4}-/, "") + "</span>" : ""}</div></div>
   <button class="del" onclick="del('${t.id}')">✕</button>`;
-  return d;
+  return el;
+}
+const statCards = (n, d, u, pct) => [["전체", n], ["완료", d], ["미완료", u], ["진행률", pct + "%"]]
+  .map(([l, v]) => `<div class="stat-card"><div class="stat-n">${v}</div><div class="stat-l">${l}</div></div>`).join("");
+function fill(id, list, emptyMsg) {
+  const el = document.getElementById(id); el.innerHTML = "";
+  list.length ? list.forEach(t => el.appendChild(taskEl(t))) : el.innerHTML = `<div class="empty">${emptyMsg}</div>`;
+}
+function renderTasks() {
+  const td = today();
+  const tdList = tasks.filter(t => t.date === td).sort((a, b) => a.priority - b.priority);
+  const up = tasks.filter(t => t.date > td).sort((a, b) => a.date.localeCompare(b.date) || a.priority - b.priority);
+  const all = [...tasks].sort((a, b) => a.priority - b.priority || (a.date || "").localeCompare(b.date || ""));
+  const n = tasks.length, d = tasks.filter(t => t.done).length, pct = n ? Math.round(d / n * 100) : 0;
+  ["sg-today", "sg-dash"].forEach(id => { document.getElementById(id).innerHTML = statCards(n, d, n - d, pct); });
+  fill("l-today", tdList, "오늘 할 일 없음");
+  fill("l-upcoming", up, "예정된 할 일 없음");
+  fill("l-all", all, "할 일 없음");
+  document.getElementById("prog-fill").style.width = pct + "%";
+  document.getElementById("prog-pct").textContent = `${pct}% (${d}/${n})`;
+  const pc = document.getElementById("pri-chart"); pc.innerHTML = "";
+  const mx = Math.max(...[1, 2, 3, 4].map(p => tasks.filter(t => t.priority === p).length), 1);
+  [1, 2, 3, 4].forEach(p => {
+    const c = tasks.filter(t => t.priority === p).length, r = document.createElement("div");
+    r.className = "bar-row";
+    r.innerHTML = `<div class="bar-lbl">${PRI_LBL[p]}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(c / mx * 100)}%;background:${PRI_CLR[p]}"></div></div><div class="bar-cnt">${c}</div>`;
+    pc.appendChild(r);
+  });
+  const dc = document.getElementById("day-chart"); dc.innerHTML = "";
+  const days = Array.from({ length: 7 }, (_, i) => { const s = addDays(td, i - 6), dt = parse(s); return { label: (dt.getMonth() + 1) + "/" + dt.getDate(), count: tasks.filter(t => t.date === s && t.done).length }; });
+  const dm = Math.max(...days.map(x => x.count), 1);
+  days.forEach(x => {
+    const c = document.createElement("div"); c.className = "day-col";
+    c.innerHTML = `<div class="day-bar-wrap"><div class="day-bar" style="height:${Math.max(Math.round(x.count / dm * 60), 4)}px"></div></div><div class="day-lbl">${x.label}</div><div class="day-cnt">${x.count}</div>`;
+    dc.appendChild(c);
+  });
 }
 
-function statGridHTML(total,done,pending,pct){
-  return [['전체',total],['완료',done],['미완료',pending],['진행률',pct+'%']].map(([l,n])=>`<div class="stat-card"><div class="stat-n">${n}</div><div class="stat-l">${l}</div></div>`).join('');
-}
+// ---------- 습관 체크 ----------
+const logId = (date, hid) => `${date}_${hid}`;
+const isDone = (date, hid) => logs.has(logId(date, hid));
+// 습관이 생긴 날(첫 기록 또는 등록일) 이전은 집계에서 제외
+const startOf = h => h.startDate || "0000-00-00";
+const activeOn = date => habits.filter(h => startOf(h) <= date);
 
-function render() {
-  const t = todayStr();
-  const todayT = tasks.filter(x=>x.date===t).sort((a,b)=>a.priority-b.priority);
-  const upT = tasks.filter(x=>x.date>t).sort((a,b)=>a.date.localeCompare(b.date)||a.priority-b.priority);
-  const allT = [...tasks].sort((a,b)=>a.priority-b.priority||a.date.localeCompare(b.date));
-  const total=tasks.length, done=tasks.filter(x=>x.done).length, pct=total?Math.round(done/total*100):0;
-
-  ['sg-today','sg-dash'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=statGridHTML(total,done,total-done,pct);});
-
-  const lt=document.getElementById('l-today'); lt.innerHTML='';
-  if(!todayT.length) lt.innerHTML='<div class="empty">오늘 할 일 없음</div>';
-  else todayT.forEach(x=>lt.appendChild(taskEl(x)));
-
-  const lu=document.getElementById('l-upcoming'); lu.innerHTML='';
-  if(!upT.length) lu.innerHTML='<div class="empty">예정된 할 일 없음</div>';
-  else upT.forEach(x=>lu.appendChild(taskEl(x)));
-
-  const la=document.getElementById('l-all'); la.innerHTML='';
-  if(!allT.length) la.innerHTML='<div class="empty">할 일 없음</div>';
-  else allT.forEach(x=>la.appendChild(taskEl(x)));
-
-  const pf=document.getElementById('prog-fill'); if(pf)pf.style.width=pct+'%';
-  const pp=document.getElementById('prog-pct'); if(pp)pp.textContent=pct+'% ('+done+'/'+total+')';
-
-  const pc=document.getElementById('pri-chart');
-  if(pc){pc.innerHTML='';
-    const mx=Math.max(...[1,2,3,4].map(p=>tasks.filter(x=>x.priority===p).length),1);
-    [1,2,3,4].forEach(p=>{
-      const cnt=tasks.filter(x=>x.priority===p).length;
-      const r=document.createElement('div'); r.className='bar-row';
-      r.innerHTML=`<div class="bar-lbl">${PLAB[p]}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(cnt/mx*100)}%;background:${PCOL[p]}"></div></div><div class="bar-cnt">${cnt}</div>`;
-      pc.appendChild(r);
-    });
+window.addHabit = async function () {
+  const el = document.getElementById("h-name"), name = el.value.trim();
+  if (!name) return;
+  el.value = "";
+  await addDoc(habitsCol, { name, order: Date.now(), startDate: today(), createdAt: serverTimestamp() });
+};
+window.toggleHabit = async function (hid) {
+  if (selDate > today()) return;
+  const id = logId(selDate, hid), ref = doc(db, "habitLogs", id);
+  // 즉시 화면 반영 후 저장
+  if (logs.has(id)) { logs.delete(id); renderHabits(); await deleteDoc(ref); }
+  else {
+    logs.add(id); renderHabits();
+    await setDoc(ref, { habitId: hid, date: selDate, createdAt: serverTimestamp() });
+    const h = habits.find(x => x.id === hid);
+    if (h && selDate < startOf(h)) await updateDoc(doc(db, "habits", hid), { startDate: selDate });
   }
+};
+window.delHabit = async function (hid) {
+  const h = habits.find(x => x.id === hid);
+  if (!h || !confirm(`'${h.name}' 습관을 삭제할까요?\n(지난 체크 기록은 집계에서 빠집니다)`)) return;
+  await deleteDoc(doc(db, "habits", hid));
+};
+window.renameHabit = async function (hid) {
+  const h = habits.find(x => x.id === hid); if (!h) return;
+  const n = prompt("습관 이름 수정", h.name);
+  if (n && n.trim() && n.trim() !== h.name) await updateDoc(doc(db, "habits", hid), { name: n.trim() });
+};
+window.moveHabit = async function (hid, dir) {
+  const i = habits.findIndex(x => x.id === hid), j = i + dir;
+  if (i < 0 || j < 0 || j >= habits.length) return;
+  const a = habits[i], b = habits[j];
+  await Promise.all([updateDoc(doc(db, "habits", a.id), { order: b.order }), updateDoc(doc(db, "habits", b.id), { order: a.order })]);
+};
+window.toggleEdit = function () { editMode = !editMode; document.getElementById("h-edit-btn").textContent = editMode ? "완료" : "편집"; renderHabits(); };
+window.shiftDay = function (n) { const d = addDays(selDate, n); if (d <= today()) { selDate = d; renderHabits(); } };
+window.goToday = function () { selDate = today(); renderHabits(); };
+window.pickDay = function (d) { if (d <= today()) { selDate = d; renderHabits(); } };
 
-  const dc=document.getElementById('day-chart');
-  if(dc){dc.innerHTML='';
-    const days=Array.from({length:7},(_,i)=>{
-      const d=new Date(); d.setDate(d.getDate()-(6-i));
-      const key=d.toISOString().slice(0,10);
-      return{label:(d.getMonth()+1)+'/'+(d.getDate()),count:tasks.filter(x=>x.date===key&&x.done).length};
-    });
-    const mx2=Math.max(...days.map(d=>d.count),1);
-    days.forEach(d=>{
-      const col=document.createElement('div'); col.className='day-col';
-      col.innerHTML=`<div class="day-bar-wrap"><div class="day-bar" style="height:${Math.max(Math.round(d.count/mx2*60),4)}px"></div></div><div class="day-lbl">${d.label}</div><div class="day-cnt">${d.count}</div>`;
-      dc.appendChild(col);
-    });
-  }
+function streak(hid, upTo) {
+  // 선택한 날을 아직 안 했으면 전날부터 셉니다 (하루가 끝나기 전엔 연속 기록이 끊기지 않도록)
+  let d = isDone(upTo, hid) ? upTo : addDays(upTo, -1), n = 0;
+  while (isDone(d, hid)) { n++; d = addDays(d, -1); }
+  return n;
 }
+function monthCount(hid, date) {
+  const pre = date.slice(0, 8); let n = 0;
+  logs.forEach(id => { if (id.startsWith(pre) && id.endsWith("_" + hid) && id.slice(0, 10) <= date) n++; });
+  return n;
+}
+
+function renderHabits() {
+  const td = today(), sd = selDate, dt = parse(sd);
+  const diff = Math.round((parse(td) - dt) / 864e5);
+  document.getElementById("h-date-main").textContent = `${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})`;
+  document.getElementById("h-date-sub").textContent = diff === 0 ? "오늘" : diff === 1 ? "어제 · 오늘로 이동" : `${diff}일 전 · 오늘로 이동`;
+  document.getElementById("h-next").disabled = sd >= td;
+
+  const act = activeOn(sd);
+  const done = act.filter(h => isDone(sd, h.id)).length;
+  const pct = act.length ? Math.round(done / act.length * 100) : 0;
+  document.getElementById("h-prog").style.width = pct + "%";
+  document.getElementById("h-pct").textContent = act.length ? `${done}/${act.length} 완료` : "습관을 추가해 보세요";
+
+  const list = document.getElementById("l-habits"); list.innerHTML = "";
+  if (!habits.length) list.innerHTML = '<div class="empty">아래에서 매일 체크할 습관을 추가하세요</div>';
+  habits.forEach((h, idx) => {
+    const on = isDone(sd, h.id), st = streak(h.id, sd), mc = monthCount(h.id, sd);
+    const dots = Array.from({ length: 14 }, (_, i) => { const d = addDays(sd, i - 13); return `<div class="dot ${isDone(d, h.id) ? "on" : ""} ${d === sd ? "sel" : ""}" title="${d}"></div>`; }).join("");
+    const el = document.createElement("div");
+    el.className = "habit" + (on ? " on" : "");
+    const right = editMode
+      ? `<button class="del" onclick="moveHabit('${h.id}',-1)" ${idx === 0 ? "disabled" : ""}>▲</button><button class="del" onclick="moveHabit('${h.id}',1)" ${idx === habits.length - 1 ? "disabled" : ""}>▼</button><button class="del" onclick="renameHabit('${h.id}')">✎</button><button class="del" onclick="delHabit('${h.id}')">✕</button>`
+      : "";
+    el.innerHTML = `<div class="hcheck ${on ? "on" : ""}" onclick="toggleHabit('${h.id}')">${on ? "✓" : ""}</div>
+      <div class="info"><div class="hname">${esc(h.name)}</div>
+      <div class="hmeta">${st > 0 ? `<span class="streak">🔥 ${st}일 연속</span>` : ""}<span>${dt.getMonth() + 1}월 ${mc}회</span></div>
+      <div class="dots">${dots}</div></div>${right}`;
+    list.appendChild(el);
+  });
+
+  // 월간 달력: 날짜별 달성률
+  const y = dt.getFullYear(), m = dt.getMonth();
+  document.getElementById("h-cal-title").textContent = `${y}년 ${m + 1}월`;
+  const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
+  const shades = ["#f2f2f2", "#C8E6C9", "#81C784", "#4CAF50", "#2E7D32"];
+  let html = WD.map(w => `<div class="cal-h">${w}</div>`).join("");
+  for (let i = 0; i < first; i++) html += '<div class="cal-d blank"></div>';
+  for (let d = 1; d <= last; d++) {
+    const s = ymd(new Date(y, m, d)), fut = s > td, a = activeOn(s);
+    let bg = shades[0], fg = "#555";
+    if (!fut && a.length) {
+      const r = a.filter(h => isDone(s, h.id)).length / a.length;
+      const k = r === 0 ? 0 : r === 1 ? 4 : r < 0.34 ? 1 : r < 0.67 ? 2 : 3;
+      bg = shades[k]; if (k >= 3) fg = "#fff";
+    }
+    html += `<div class="cal-d ${fut ? "future" : ""} ${s === sd ? "sel" : ""}" style="background:${fut ? "#fafafa" : bg};color:${fut ? "#ccc" : fg}" ${fut ? "" : `onclick="pickDay('${s}')"`}>${d}</div>`;
+  }
+  document.getElementById("h-cal").innerHTML = html;
+}
+
+// 자정이 지나거나 앱으로 돌아왔을 때 날짜 갱신
+let lastDay = today();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && today() !== lastDay) {
+    lastDay = today(); selDate = today();
+    document.getElementById("t-date").value = today();
+    document.getElementById("a-date").value = today();
+    renderTasks(); renderHabits();
+  }
+});
+
+// 마지막으로 보던 탭 열기
+try { const t = localStorage.getItem("lastTab"); if (t && document.getElementById("s-" + t)) switchTab(t); } catch (e) {}
+renderTasks(); renderHabits();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>
 </html>
